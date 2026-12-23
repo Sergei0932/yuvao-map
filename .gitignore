@@ -1,0 +1,12 @@
+*.xlsx
+*.xls
+*.csv
+*.env
+*.zip
+*.log
+*.local.*
+data/private*
+data/*.json
+config.js
+.DS_Store
+node_modules/

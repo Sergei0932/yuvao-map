@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Атлас · Городские объекты</title><link rel="stylesheet" href="src/style.css">
+</head><body>
+<header><div class="brand"><i data-icon="logo"></i>Атлас</div>
+<select id="scope" aria-label="Территория"><option value="se">ЮВАО</option><option value="all">Все выгрузки</option></select>
+<div class="spacer"></div><button id="provider"><i data-icon="map"></i><span>Подложка</span></button>
+<button id="upload" class="primary"><i data-icon="up"></i><span>Загрузить Excel</span></button></header>
+<main><aside id="panel">
+<div class="find"><i data-icon="search"></i><input id="query" type="search" placeholder="Адрес, название или ID" aria-label="Поиск"></div>
+<div class="tabs" id="tabs"></div><div id="body"></div>
+</aside>
+<section id="view"><div id="ya"></div><canvas id="canvas"></canvas><div id="pins"></div>
+<div id="bar"><button id="layer"><i data-icon="logo"></i><span>Слои</span></button><button id="reset">Сбросить</button></div>
+<div id="layers" hidden></div>
+<div id="zoom"><button id="plus" title="Приблизить" data-icon="plus"></button><button id="minus" title="Отдалить" data-icon="minus"></button><button id="fit" title="Показать все выбранные объекты" data-icon="fit"></button></div>
+<div id="attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · Схема ЮВАО</div>
+<div id="scale"></div><button id="mobile" data-icon="list" aria-label="Объекты"></button></section>
+<aside id="card" hidden></aside></main>
+<div id="notice" role="status" hidden></div>
+<dialog id="dialog"><button class="close" data-icon="x" aria-label="Закрыть"></button><div id="modal"></div></dialog>
+<input type="file" id="xlsx" multiple accept=".xlsx" hidden>
+<script src="data/districts.js"></script><script src="data/streets.js"></script>
+<!-- LOCAL-DATA -->
+<script src="src/icons.js"></script><script src="src/import.js"></script><script src="src/geometry.js"></script>
+<script src="src/model.js"></script><script src="src/background.js"></script>
+<script src="src/map.js"></script><script src="src/ui.js"></script>
+</body></html>

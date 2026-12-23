@@ -1,0 +1,30 @@
+const shapes={
+ logo:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ pin:'M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0 M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+ search:'M21 21l-5-5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',
+ home:'M2 11l10-8 10 8M5 10v11h14V10M10 21v-7h4v7',
+ yard:'M3 21V7l6-4 6 4v5M7 21v-6h4v6M1 21h22M18 21v-5M15 13a3 3 0 1 1 6 0 3 3 0 0 1-6 0',
+ bike:'M10 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0M22 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0M6 16l5-8h5l-5 8H6ZM8 5h4M10 5l1 3M14 4h3l1 12',
+ bin:'M4 8h16l-2 11H6zM3 5h18M9 5V3h6v2M8 21h1m6 0h1M10 11v5m4-5v5',
+ bus:'M5 18V6q0-3 3-3h8q3 0 3 3v12zM5 7h14M5 13h14M8 16h1m6 0h1M7 18v3m10-3v3',
+ path:'M6 4h10c6 0 6 8 0 8H8c-6 0-6 8 0 8h10M4 4h.3M20 20h.3',
+ road:'M7 3L2 21M17 3l5 18M12 3v3m0 4v3m0 5v3',
+ water:'M2 7q3-3 6 0t6 0 8 0M2 12q3-3 6 0t6 0 8 0M2 17q3-3 6 0t6 0 8 0',
+ grass:'M2 20h20M6 20Q6 13 3 10q5 1 7 6Q10 9 13 4q2 5 1 12 3-5 7-6-3 6-3 10',
+ leaf:'M4 18C0 7 11 7 21 3q0 17-13 16M2 22L15 10',
+ flower:'M12 16v6m-5-3 5 2 6-3M12 6C8-1 4 3 7 8c-7-2-7 6 0 5-2 6 5 6 5 1 2 6 9 4 5-1 7 2 7-6 0-5 3-6-4-7-5-2z',
+ bench:'M4 5h16v6H4zM2 14h20v3H2zM5 17v4m14-4v4M7 11v3m10-3v3',
+ snow:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3',
+ zone:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+ walk:'M3 19h18M5 5h14l2 14H3L5 5M12 5v14M4 12h16',
+ up:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',x:'M6 6l12 12M6 18 18 6',back:'M19 12H5m7-7-7 7 7 7',
+ fit:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+ plus:'M5 12h14M12 5v14',minus:'M5 12h14',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',
+ list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',
+ map:'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17m6-14v17',
+ task:'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 13l3 3 5-5',
+ org:'M2 21h20M5 21V8h14v13M3 8l9-5 9 5M9 12v5m6-5v5',
+ filter:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0'}
+function svg(key,size=18){
+ return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+(shapes[key]||shapes.pin)+'"/></svg>'
+}
