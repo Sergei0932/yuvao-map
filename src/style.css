@@ -115,3 +115,13 @@ dialog button.primary{background:var(--blue)}
  main:has(#card:not([hidden])) #panel{display:none}
  main:has(#card:not([hidden])) #card{position:relative;flex-shrink:0}
 }
+.mode{font-size:12px;color:#425b85;font-weight:600;background:#eff4fb;border-radius:20px;padding:4px 10px}
+.districtPin{--pin:#285ad1}
+.unitPin{--pin:#127b79;box-shadow:0 0 0 5px #13898222,0 3px 6px #16475644}
+#pins .muLabel{color:#156663;border:1px solid #b1dbd8;box-shadow:0 1px 5px #32706626;font-size:12px}
+#pins .areaLabel{background:#ffffffba;border-radius:5px;font-size:12px}
+#pins .areaLabel:hover{background:#fff}
+.summary{display:flex;justify-content:space-between;margin-bottom:8px}
+.summary button{background:#edf4ff;padding:7px 10px}
+.chain .text{margin:4px 0;justify-content:flex-start}
+@media(max-width:780px){.mode{display:none}header select{max-width:31vw}}

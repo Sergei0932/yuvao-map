@@ -1,7 +1,7 @@
 const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>'&#'+c.charCodeAt(0)+';')
 const fmt=n=>n.toLocaleString('ru-RU')
-const defaults=()=>({scope:'se',query:'',district:'',org:'',mu:'',kinds:new Set(),tab:'map',list:false})
-let state=defaults(),model={rows:[],sections:new Map()},raw={objects:[],links:[],tasks:[]},filtered=[],selected=null,limit=60,toastTimer
+const defaults=()=>({query:'',district:'',org:'',mu:'',kinds:new Set(),tab:'map',list:false})
+let state=defaults(),model={rows:[],sections:new Map()},filtered=[],selected=null,limit=60,toastTimer
 function notify(msg){
  $('notice').textContent=msg;$('notice').hidden=false
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').hidden=true,5000)
@@ -13,7 +13,7 @@ function opt(value,label,current){
  return '<option value="'+esc(value)+'" '+(current===value?'selected':'')+'>'+esc(label)+'</option>'
 }
 function rowButton(o){
- const detail=[o.district||o.r.parent?.split(': ').at(-1),o.r.root_id||'ID '+o.id].filter(Boolean).join(' · ')
+ const detail=[o.parent?.name||o.district,o.r.root_id||'ID '+o.id].filter(Boolean).join(' · ')
  return btn('object',o.id,'<i style="--c:'+o.color+'">'+svg(o.icon)+'</i><span>'+esc(o.name)+'<small>'+esc(detail)+'</small></span>'+svg('right',16),'item'+(selected===o?' picked':''))
 }
 function countBy(rows,key){
@@ -23,17 +23,17 @@ function countBy(rows,key){
 }
 function compute(){
  const s=state
- return model.rows.filter(o=>(s.scope==='all'||o.inSE)&&(!s.district||o.district===s.district)&&(!s.org||o.org===s.org)&&(!s.mu||o.mu===s.mu)&&(!s.query||o.search.includes(s.query)))
+ return model.rows.filter(o=>(!s.district||o.district===s.district)&&(!s.org||o.org===s.org)&&(!s.mu||o.mu===s.mu)&&(!s.query||o.search.includes(s.query)))
 }
 function render(){
  const s=state,all=compute(),subset=all.filter(o=>!s.kinds.size||s.kinds.has(o.k))
  filtered=subset.filter(o=>o.point)
  const lost=subset.filter(o=>!o.point),visible=s.tab==='map'?filtered:lost
  const source=all.filter(o=>!!o.point===(s.tab==='map'))
- $('scope').value=s.scope
+ $('scope').value=s.district
  $('tabs').innerHTML=btn('tab','map','На карте <b>'+fmt(filtered.length)+'</b>',s.tab==='map'?'on':'')+
  btn('tab','lost','Без локации <b>'+fmt(lost.length)+'</b>',s.tab==='lost'?'on':'')
- const scopeRows=model.rows.filter(o=>s.scope==='all'||o.inSE)
+ const scopeRows=model.rows.filter(o=>(!s.district||s.district===o.district)&&(!s.org||s.org===o.org))
  const orgs=countBy(scopeRows,'org'),mus=countBy(scopeRows,'mu')
  let content=''
  if(s.mu)content+=btn('mu',s.mu,svg('zone')+esc(model.sections.get(s.mu)?.name||s.mu),'chip')
@@ -43,11 +43,7 @@ function render(){
  const list=s.list||s.query||s.tab==='lost'
  content+='<div class="heading"><h2>'+(list?'Объекты':'Типы объектов')+'</h2>'+btn('list','',svg(list?'filter':'list',16)+(list?'Типы':'Список'),'text')+'</div>'
  if(!visible.length){
-  content+='<div class="empty">'+svg('pin',28)+'<h3>'+(model.rows.length?'Нет подходящих объектов':'Загрузите примеры из БД')+'</h3>'
-  if(!model.rows.length)content+='<p>Выберите один или несколько файлов XLSX. Данные обрабатываются в браузере.</p>'+btn('load','','Выбрать Excel','primary')
-  else if(s.scope==='se'&&s.tab==='lost')content+='<p>У записей без координат нет подтверждённой привязки к выбранной территории.</p>'+btn('allLost','','Без локации по всем выгрузкам','text')
-  else content+=btn('reset','','Сбросить фильтры','text')
-  content+='</div>'
+  content+='<div class="empty">'+svg('pin',28)+'<h3>Нет подходящих объектов</h3>'+btn('reset','','Сбросить фильтры','text')+'</div>'
  }else if(list){
   content+=visible.slice(0,limit).map(rowButton).join('')
   if(visible.length>limit)content+=btn('more','','Показать ещё '+Math.min(60,visible.length-limit),'more')
@@ -64,19 +60,19 @@ function render(){
  }
  $('body').innerHTML=content
  $('reset').hidden=!(s.district||s.org||s.mu||s.query||s.kinds.size)
- if($('org'))$('org').onchange=e=>{if(e.target.value)openOrg(e.target.value);else{s.org='';refresh()}}
+ if($('org'))$('org').onchange=e=>{if(e.target.value)openOrg(e.target.value);else{s.org='';s.mu='';refresh()}}
  if($('mu'))$('mu').onchange=e=>{if(e.target.value)openMU(e.target.value);else{s.mu='';refresh()}}
  requestDraw()
 }
 function refresh(doFit=true){
  closeCard();limit=60;render();$('body').scrollTop=0
- if(doFit)fit(filtered,state.scope==='se'&&!state.district&&!state.org&&!state.mu&&!state.query&&!state.kinds.size)
+ if(doFit)fit(filtered,!state.district&&!state.org&&!state.mu&&!state.query&&!state.kinds.size)
 }
-function reset(scope=state.scope){
- state=defaults();state.scope=scope;$('query').value='';refresh()
+function reset(){
+ state=defaults();$('query').value='';refresh()
 }
 function chooseDistrict(name){
- state.district=name;state.tab='map';refresh()
+ state.mu='';state.org='';state.district=name;state.tab='map';refresh()
  if(name&&!filtered.length){
   const reg=regions.find(r=>r.name===name)
   if(reg)fit(reg.rings.flat().map(point=>({point})))
@@ -100,15 +96,16 @@ function field(key,val){
 function openObject(o){
  if(!o)return
  if(o.point)state.tab='map'
- if(o.point&&!filtered.includes(o)){state=defaults();state.scope=o.inSE?'se':'all';$('query').value=''}
+ if(o.point&&!filtered.includes(o)){state=defaults();$('query').value=''}
  selected=o;render()
  const r=o.r
  let content='<div class="badge" style="--c:'+o.color+'">'+svg(o.icon)+esc(o.label)+'</div><h1>'+esc(o.name)+'</h1>'
- if(r.address&&r.address!==o.name)content+='<p>'+esc(r.address)+'</p>'
+ if(r.address||r.address_text)content+='<p>'+esc(r.address||r.address_text)+'</p>'
+ if(!o.point)content+='<p class="warn">Без локации · координаты и адрес не указаны</p>'
  content+='<div class="ids">'+field('ID',o.id)+field('root_id',r.root_id)+field('object_id',r.object_id)+'</div>'
- content+='<h3>Подчинённость</h3><div class="chain">'+field('ОИВ',o.dept?.replace('Ведомственный ОИВ: ','')||'Нет данных')+
- field('Управа',o.office||'Нет данных')+(o.org?btn('org',o.org,esc(shortOrg(o.org))+svg('right',15),'text'):field('Организация','Не сопоставлена'))+
- (o.mu?btn('mu',o.mu,esc(model.sections.get(o.mu).name)+(o.inherited?' · через родителя':'')+svg('right',15),'text'):field('Мастер-участок','Нет связи в выгрузке'))+
+ content+='<h3>Подчинённость</h3><div class="chain">'+btn('tree','',esc(o.dept),'text')+
+ btn('office',o.district,esc(o.office),'text')+(o.org?btn('org',o.org,esc(shortOrg(o.org))+svg('right',15),'text'):field('Организация','Не сопоставлена'))+
+ (o.mu?btn('mu',o.mu,esc(model.sections.get(o.mu).name)+(o.inherited?' · через родителя':'')+svg('right',15),'text'):field('Мастер-участок','Не назначен'))+
  (o.parent?btn('object',o.parent.id,'Родитель · '+esc(o.parent.name)+svg('right',15),'text'):field('Родитель',r.parent||r.parent_kind_code||'Не указан'))+
  field('parent_root_id',r.parent_root_id)+'</div>'
  if(o.children.length){
@@ -116,19 +113,28 @@ function openObject(o){
   content+='<h3>Дочерние объекты · '+o.children.length+'</h3>'+o.children.filter(c=>c.point).map(rowButton).join('')
   if(missing.length)content+='<h4>Без локации · '+missing.length+'</h4>'+missing.map(rowButton).join('')
  }
- content+='<h3>Задания</h3>'+(o.jobs.length?o.jobs.map(j=>field(j.status||'Статус не указан',j.title||j.task_id)).join(''):'<p>'+(raw.tasks.length?'Нет заданий в выгрузке':'Данные о заданиях не загружены')+'</p>')
+ content+='<h3>Задания · '+o.jobs.length+'</h3>'+(o.jobs.length?o.jobs.map(j=>field(j.status,j.title)).join(''):'<p>Заданий нет</p>')
  content+='<h3>Параметры</h3>'+field('Район'+(o.estimated?' по координатам':''),o.district)+field('Округ',o.area)+field('Геометрия',o.shape)
  if(o.warning)content+='<p class="warn">Контур повреждён или обрезан. '+(o.point?'Показан только центр.':'Координат для показа нет.')+'</p>'
  if(o.point)content+=field('Долгота, широта · WGS 84',ll(o.point).map(n=>n.toFixed(7)).join(', '))
  content+=field('УНОМ',r.unom)+field('Подраздел',r.subsection)+field('Тип МАФ',r.maf_type_level1)+field('Вид сооружения',r.planar_structure_type)+field('Площадь, м²',r.total_area||r.area)+field('Протяжённость, м',r.distance)+field('Маршруты',r.routes)+field('Этажность',r.floor_qty)+field('Количество',r.quantity)
  card('Карточка объекта',content)
- if(o.point)fit([o],false,4)
+ if(o.point)fit([o],false,8)
+}
+function openOffice(name){
+ state=defaults();$('query').value='';state.district=name;refresh()
+ const rows=compute()
+ const groups=countBy(rows,'org')
+ const list=groups.map(([org,total])=>btn('org',org,'<i style="--c:#275edb">'+svg('org')+'</i><span>'+esc(shortOrg(org))+'<small>'+total+' объектов</small></span>'+svg('right',16),'item')).join('')
+ card('Управа',btn('tree','','‹ Все управы','text')+'<h1>'+esc(rows[0].office)+'</h1>'+field('ОИВ',rows[0].dept)+'<h3>Подведомственные организации</h3>'+list+
+  '<h3>Объекты района</h3>'+field('На карте',fmt(filtered.length))+field('Без локации',fmt(rows.length-filtered.length)))
+ fit(filtered)
 }
 function openOrg(org){
- state.org=org;state.mu='';state.tab='map';refresh()
+ state.org=org;state.district=model.rows.find(o=>o.org===org)?.district||'';state.mu='';state.tab='map';refresh()
  const rows=compute().filter(o=>!state.kinds.size||state.kinds.has(o.k))
  const sections=countBy(rows,'mu'),missing=rows.filter(o=>!o.point)
- let html='<h1>'+esc(shortOrg(org))+'</h1>'+field('ОИВ',countBy(rows,'dept').map(([d])=>d.replace('Ведомственный ОИВ: ','')).join(', ')||'Нет данных')+field('Управа',countBy(rows,'office').map(([u])=>u).join(', ')||'Нет данных')
+ let html=btn('office',state.district,'‹ '+esc(rows[0].office),'text')+'<h1>'+esc(shortOrg(org))+'</h1>'+field('ОИВ',countBy(rows,'dept').map(([d])=>d.replace('Ведомственный ОИВ: ','')).join(', ')||'Нет данных')+field('Управа',countBy(rows,'office').map(([u])=>u).join(', ')||'Нет данных')
  html+='<h3>Мастер-участки · '+sections.length+'</h3>'
  html+=sections.map(([id,n])=>btn('mu',id,esc(model.sections.get(id).name)+' · '+n+svg('right'),'text')).join('')||'<p>Связи не загружены</p>'
  html+='<h3>Без локации · '+missing.length+'</h3>'+missing.map(rowButton).join('')
@@ -139,17 +145,20 @@ function openOrg(org){
 function openMU(id){
  const m=model.sections.get(id)
  if(!m)return
- state.mu=id;state.tab='map';state.list=false;state.org='';state.district='';state.kinds.clear();state.query='';$('query').value=''
+ state.mu=id;state.tab='map';state.list=false;state.org=m.rows[0].org;state.district=m.rows[0].district;state.kinds.clear();state.query='';$('query').value=''
  refresh()
  const lost=m.rows.filter(o=>!o.point),located=m.rows.filter(o=>o.point)
- let content='<h1>'+esc(m.name)+'</h1>'+field('Организации',[...new Set(m.rows.map(o=>shortOrg(o.org)).filter(Boolean))].join(', '))
- content+='<p>'+(located.some(o=>o.polygon)?'Граница собрана из полигонов объектов участка.':'Для границы нужны полигоны объектов.')+'</p>'
- content+='<h3>Без локации · '+lost.length+'</h3>'+lost.map(rowButton).join('')+'<h3>На карте · '+located.length+'</h3>'+located.map(rowButton).join('')
+ let content=btn('org',m.rows[0].org,'‹ '+esc(shortOrg(m.rows[0].org)),'text')+'<h1>'+esc(m.name)+'</h1>'+field('Управа',m.rows[0].office)
+ const yards=located.filter(o=>o.k==='yard')
+ const jobs=m.rows.flatMap(o=>o.jobs)
+ content+='<div class="summary">'+btn('yards',id,svg('yard')+'Дворы · '+yards.length,'text')+btn('jobs',id,svg('task')+'Задания · '+jobs.length,'text')+'</div>'
+ content+='<h3>Дворовые территории</h3>'+yards.map(rowButton).join('')
+ content+='<h3>Без локации · '+lost.length+'</h3>'+lost.map(rowButton).join('')+'<h3>Другие объекты на карте · '+(located.length-yards.length)+'</h3>'+located.filter(o=>o.k!=='yard').map(rowButton).join('')
  card('Мастер-участок',content);fit(filtered)
 }
 function layerMenu(){
  $('layers').innerHTML='<h3>Слои карты</h3>'+[['areas','Районы',showDistricts],['org-layer','Организации',showOrg],['mu-layer','Мастер-участки',showMU],['shapes','Контуры объектов',showShapes]].map(([k,v,on])=>'<label><input id="'+k+'" type="checkbox" '+(on?'checked':'')+'>'+v+'</label>').join('')+
- '<h3>Районы ЮВАО</h3>'+btn('district','','Все районы','area')+regions.map(d=>btn('district',d.name,esc(d.name)+'<b>'+model.rows.filter(o=>o.district===d.name&&o.inSE).length+'</b>','area')).join('')
+ '<h3>Районы ЮВАО</h3>'+btn('district','','Все районы','area')+regions.map(d=>btn('district',d.name,esc(d.name)+'<b>'+model.rows.filter(o=>o.district===d.name&&o.point).length+'</b>','area')).join('')
  $('layers').onchange=()=>{showDistricts=$('areas').checked;showShapes=$('shapes').checked;showOrg=$('org-layer').checked;showMU=$('mu-layer').checked;requestDraw()}
 }
 document.addEventListener('click',e=>{
@@ -165,40 +174,43 @@ document.addEventListener('click',e=>{
   case 'more':limit+=60;render();break
   case 'kind':if(state.kinds.has(v))state.kinds.delete(v);else state.kinds.add(v);refresh();break
   case 'allKinds':state.kinds.clear();refresh();break
-  case 'allLost':reset('all');state.tab='lost';render();break
   case 'reset':reset();break
   case 'org':state.query='';$('query').value='';state.kinds.clear();state.district='';openOrg(v);break
   case 'mu':openMU(v);break
-  case 'clearOrg':state.org='';refresh();break
+  case 'yards':state.kinds=new Set(['yard']);state.list=true;render();fit(filtered);break
+  case 'jobs':{
+   const m=model.sections.get(v)
+   card('Задания участка',btn('mu',v,'‹ '+esc(m.name),'text')+m.rows.flatMap(o=>o.jobs.map(j=>btn('object',o.id,'<span>'+esc(j.title)+'<small>'+esc(o.name)+' · '+esc(j.status)+'</small></span>'+svg('right',16),'item'))).join(''));break
+  }
+  case 'clearOrg':state.org='';state.mu='';refresh();break
   case 'district':$('layers').hidden=true;chooseDistrict(v);break
-  case 'load':$('xlsx').click();break
+  case 'tree':openHierarchy();break
+  case 'office':openOffice(v);break
  }
 })
 for(const el of [$('body'),$('card')]){
  el.onmouseover=e=>{const b=e.target.closest('[data-action="object"]');hovered=b?model.byId.get(b.dataset.val):null;requestDraw()}
  el.onmouseleave=()=>{hovered=null;requestDraw()}
 }
-$('scope').onchange=e=>reset(e.target.value)
+$('scope').onchange=e=>chooseDistrict(e.target.value)
 $('query').oninput=e=>{state.query=e.target.value.trim().toLowerCase();refresh()}
 $('reset').onclick=()=>reset()
 $('mobile').onclick=()=>{$('panel').classList.toggle('open');closeCard()}
 $('layer').onclick=()=>{layerMenu();$('layers').hidden=!$('layers').hidden}
-$('upload').onclick=()=>$('xlsx').click()
-$('xlsx').onchange=async e=>{
- const files=Array.from(e.target.files)
- if(!files.length)return
- $('upload').disabled=true
- try{
-  let next=raw
-  for(const f of files){notify('Чтение · '+f.name);next=mergeData(next,await workbook(f))}
-  const nextModel=buildModel(next,regions)
-  raw=next;model=nextModel;reset(model.rows.some(o=>o.inSE)?'se':'all')
-  notify('Загружено объектов · '+fmt(model.rows.length)+' / без локации · '+fmt(model.rows.filter(o=>!o.point).length))
- }catch(err){notify('Ошибка загрузки. '+err.message)}
- finally{e.target.value='';$('upload').disabled=false}
+$('hierarchy').onclick=openHierarchy
+function openHierarchy(){
+ reset()
+ let content='<h1>Префектура ЮВАО</h1><p>12 управ · 12 ГБУ · '+model.sections.size+' мастер-участков</p>'
+ for(const d of regions){
+  const rows=model.rows.filter(o=>o.district===d.name)
+  const n=rows.filter(o=>o.point).length
+  content+=btn('office',d.name,'<i style="--c:#275edb">'+svg('org')+'</i><span>'+esc(d.name)+'<small>'+n+' на карте · '+(rows.length-n)+' без локации</small></span>'+svg('right',15),'item')
+ }
+ card('Органы власти',content)
+ fit(filtered,true)
 }
 $('provider').onclick=()=>{
- $('modal').innerHTML='<h1>Подложка карты</h1><p>Локальная схема ЮВАО работает без сети. За пределами округа доступны только объекты выгрузки.</p><button id="offline">Схема OpenStreetMap</button><h3>Яндекс Карты</h3><p>Нужен ключ JavaScript API 2.1 и интернет. Ключ используется только в этой вкладке. Для загрузки карты браузер подключается к Яндексу.</p><input id="key" type="password" placeholder="Ключ JavaScript API" autocomplete="off"><button id="connect" class="primary">Подключить Яндекс Карты</button>'
+ $('modal').innerHTML='<h1>Подложка карты</h1><p>Локальная схема ЮВАО работает без сети. В демонстрационной модели показаны условные городские объекты.</p><button id="offline">Схема OpenStreetMap</button><h3>Яндекс Карты</h3><p>Нужен ключ JavaScript API 2.1 и интернет. Ключ используется только в этой вкладке. Для загрузки карты браузер подключается к Яндексу.</p><input id="key" type="password" placeholder="Ключ JavaScript API" autocomplete="off"><button id="connect" class="primary">Подключить Яндекс Карты</button>'
  $('dialog').showModal()
  $('offline').onclick=()=>{localMap();$('dialog').close()}
  $('connect').onclick=async()=>{
@@ -213,8 +225,8 @@ document.onkeydown=e=>{if(e.key==='Escape'){closeCard();$('layers').hidden=true;
 async function start(){
  for(const i of document.querySelectorAll('[data-icon]'))i.innerHTML=svg(i.dataset.icon,21)
  regions=boundaries(window.districts?await unpack(window.districts):[])
- if(window.privatePack)raw=await unpack(window.privatePack)
- model=buildModel(raw,regions)
+ $('scope').innerHTML=opt('','Весь ЮВАО','')+regions.map(r=>opt(r.name,r.name,'')).join('')
+ model=buildModel(scenario(anchors),regions)
  reset()
  if(window.streets){base=await unpack(window.streets);requestDraw()}
 }

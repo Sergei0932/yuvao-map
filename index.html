@@ -4,9 +4,10 @@
 <title>Атлас · Городские объекты</title><link rel="stylesheet" href="src/style.css">
 </head><body>
 <header><div class="brand"><i data-icon="logo"></i>Атлас</div>
-<select id="scope" aria-label="Территория"><option value="se">ЮВАО</option><option value="all">Все выгрузки</option></select>
+<select id="scope" aria-label="Район"><option value="">Весь ЮВАО</option></select>
+<span class="mode">Демо</span>
 <div class="spacer"></div><button id="provider"><i data-icon="map"></i><span>Подложка</span></button>
-<button id="upload" class="primary"><i data-icon="up"></i><span>Загрузить Excel</span></button></header>
+<button id="hierarchy" class="primary" aria-label="Иерархия"><i data-icon="org"></i><span>Иерархия</span></button></header>
 <main><aside id="panel">
 <div class="find"><i data-icon="search"></i><input id="query" type="search" placeholder="Адрес, название или ID" aria-label="Поиск"></div>
 <div class="tabs" id="tabs"></div><div id="body"></div>
@@ -20,10 +21,10 @@
 <aside id="card" hidden></aside></main>
 <div id="notice" role="status" hidden></div>
 <dialog id="dialog"><button class="close" data-icon="x" aria-label="Закрыть"></button><div id="modal"></div></dialog>
-<input type="file" id="xlsx" multiple accept=".xlsx" hidden>
+
 <script src="data/districts.js"></script><script src="data/streets.js"></script>
-<!-- LOCAL-DATA -->
-<script src="src/icons.js"></script><script src="src/import.js"></script><script src="src/geometry.js"></script>
-<script src="src/model.js"></script><script src="src/background.js"></script>
+<script src="data/anchors.js"></script>
+<script src="src/icons.js"></script><script src="src/base-data.js"></script><script src="src/geometry.js"></script>
+<script src="src/scenario.js"></script><script src="src/model.js"></script><script src="src/background.js"></script>
 <script src="src/map.js"></script><script src="src/ui.js"></script>
 </body></html>

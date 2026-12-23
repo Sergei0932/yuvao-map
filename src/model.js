@@ -42,6 +42,7 @@ function buildModel(data,regions){
    area:r.administrative_area||r.okrug_list||'',inSE:!!reg||/ЮВАО/.test(r.administrative_area||r.okrug_list||''),
    org:link.organization||r.organization,dept:link.oiv||r.oiv||r.department,office:link.uprava||r.uprava,
    mu:link.mu_id||r.mu_id,muName:link.mu_name||r.mu_name}
+  if(k==='little_form'&&r.maf_type_level1==='Урна')o.icon='bin'
   if(r.root_id)roots.set(key,roots.has(key)?null:o)
   return o
  })

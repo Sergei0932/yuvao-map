@@ -27,7 +27,7 @@ function parseGeometry(s){
 function locate(r){
  const geom=parseGeometry(r.geo_data),center=parseGeometry(r.geodata_center)
  const point=geom?.type==='POINT'?geom.point:center?.type==='POINT'?center.point:geom?.point
- return {point,path:geom?.path,box:geom?.box,polygon:geom?.polygon,shape:geom?.type||(point?'Центр из БД':'Без локации'),warning:!!r.geo_data&&!geom}
+ return {point,path:geom?.path,box:geom?.box,polygon:geom?.polygon,shape:geom?.type||(point?'Центр объекта':'Без локации'),warning:!!r.geo_data&&!geom}
 }
 function groupBounds(rows){
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
